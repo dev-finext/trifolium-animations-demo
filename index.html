@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>טריפוליום · דוגמת אנימציות</title>
+<style>
+  :root {
+    --bg: #ffffff; --surface-sunk: #e6f4f1; --ink: #0e2525; --ink-2: #333; --ink-4: #5b6e6b;
+    --line: #d3e3e0; --accent: #275e5c; --accent-tint: #d7f0ec; --accent-tint-strong: #afe0d9;
+    --purple: #aaa1cf; --teal: #5aafa8; --gold: #e8b64c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink-2); font-family: 'Greycliff Hebrew', 'Segoe UI', Arial, sans-serif; }
+  button { font: inherit; cursor: pointer; }
+
+  /* ── Navbar, as on the pharmacy site ── */
+  .nav { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; height: 68px; padding: 0 28px; background: #fff; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: baseline; gap: 10px; color: var(--accent); }
+  .brand b { font-size: 22px; letter-spacing: .12em; font-weight: 600; }
+  .brand span { font-size: 13px; color: var(--ink-4); }
+  .nav .links { display: flex; gap: 22px; margin-inline-start: 26px; font-size: 14px; color: var(--ink); }
+  .nav .spacer { flex: 1; }
+  .icon-btn { position: relative; display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); transition: background .2s; }
+  .icon-btn:hover { background: var(--surface-sunk); }
+  .icon-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .badge { position: absolute; top: 2px; inset-inline-end: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+  .badge.pop { animation: pop .5s cubic-bezier(.3,1.8,.5,1); }
+  @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.7); } 100% { transform: scale(1); } }
+  .tip { position: absolute; top: 50px; inset-inline-end: -8px; white-space: nowrap; padding: 6px 10px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .icon-btn:hover .tip { opacity: 1; }
+
+  /* ── 1. Pending orders: the spotlight ── */
+  .dim { position: fixed; inset: 0; z-index: 15; background: rgba(14, 37, 37, .45); opacity: 0; pointer-events: none; transition: opacity .35s; }
+  .dim.on { opacity: 1; pointer-events: auto; cursor: pointer; }
+  .icon-btn.spot { z-index: 30; background: #fff; color: var(--accent); animation: grow 4.6s ease forwards; }
+  .icon-btn.spot::before, .icon-btn.spot::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid var(--teal); animation: ring 2.2s ease-out 2; }
+  .icon-btn.spot::after { animation-delay: 1.1s; }
+  @keyframes grow { 0% { transform: scale(1); } 12% { transform: scale(1.6); } 22% { transform: scale(1.4); } 85% { transform: scale(1.45); } 100% { transform: scale(1); } }
+  /* The rest of the navbar dims with the page, so only the icon stays lit */
+  .nav > * { transition: opacity .35s; }
+  .nav.spotting > *:not(.spot) { opacity: .25; }
+  .nav.spotting { background: #c9d1d0; transition: background .35s; }
+  @keyframes ring { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.75); opacity: 0; } }
+  .callout { position: fixed; z-index: 31; padding: 12px 16px; border-radius: 10px; background: #fff; color: var(--ink); font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.18); opacity: 0; transform: translateY(-6px); transition: opacity .3s, transform .3s; pointer-events: none; max-width: 260px; }
+  .callout.on { opacity: 1; transform: none; }
+  .callout b { display: block; margin-bottom: 2px; color: var(--accent); }
+  .callout::before { content: ''; position: absolute; top: -7px; inset-inline-end: 22px; width: 14px; height: 14px; background: #fff; transform: rotate(45deg); }
+
+  /* A copy of the card that flies to an icon */
+  .flyer { position: fixed; z-index: 40; pointer-events: none; border-radius: 10px; background: #fff; border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0,0,0,.18); display: grid; place-items: center; font-size: 13px; color: var(--accent); font-weight: 600; }
+
+  /* ── 2. Cart ── */
+  .icon-btn.bump { animation: bump .6s cubic-bezier(.3,1.6,.5,1); color: var(--accent); }
+  @keyframes bump { 0% { transform: scale(1) rotate(0); } 30% { transform: scale(1.45) rotate(-12deg); } 60% { transform: scale(.92) rotate(6deg); } 100% { transform: scale(1) rotate(0); } }
+  .toast { position: fixed; bottom: 28px; left: 50%; z-index: 50; display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 30px; background: var(--ink); color: #f0fdf6; font-size: 14px; transform: translate(-50%, 120px); transition: transform .45s cubic-bezier(.3,1.4,.5,1); }
+  .toast.on { transform: translate(-50%, 0); }
+
+  /* ── Page ── */
+  main { max-width: 980px; margin: 0 auto; padding: 36px 24px 80px; }
+  h1 { margin: 0 0 6px; color: var(--ink); font-size: 28px; font-weight: 600; }
+  .lead { margin: 0 0 30px; color: var(--ink-4); }
+  .demos { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 20px; }
+  .demo { padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  .demo .num { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-bottom: 10px; border-radius: 50%; background: var(--accent-tint); color: var(--accent); font-weight: 700; }
+  .demo h2 { margin: 0 0 6px; color: var(--ink); font-size: 18px; font-weight: 600; }
+  .demo p { margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: var(--ink-4); }
+  .card { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; padding: 12px; border-radius: 10px; background: var(--surface-sunk); }
+  .card .thumb { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 8px; background: #fff; font-size: 24px; }
+  .card .t { font-size: 14px; color: var(--ink); font-weight: 600; }
+  .card .s { font-size: 12px; color: var(--ink-4); }
+  .btn { width: 100%; padding: 11px 16px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; transition: background .2s, transform .1s; }
+  .btn:hover { background: var(--ink); }
+  .btn:active { transform: scale(.98); }
+  .btn.ghost { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+  .btn.ghost:hover { background: var(--accent-tint); }
+  .note { margin-top: 26px; font-size: 13px; color: var(--ink-4); }
+
+  /* ── 3. Payment success ── */
+  .success { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(14,37,37,0); pointer-events: none; transition: background .3s; }
+  .success.on { background: rgba(14,37,37,.35); pointer-events: auto; }
+  .ticket { position: relative; width: min(400px, 100%); padding: 36px 30px 28px; border-radius: 14px; background: #fff; text-align: center; box-shadow: 0 20px 60px rgba(14,37,37,.22); opacity: 0; transform: translateY(14px); transition: opacity .35s, transform .35s ease; }
+  .success.on .ticket { opacity: 1; transform: none; }
+  .x { position: absolute; top: 12px; inset-inline-start: 12px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-4); font-size: 22px; line-height: 1; }
+  .x:hover { background: var(--surface-sunk); color: var(--ink); }
+  .check { width: 72px; height: 72px; margin: 0 auto 18px; }
+  .check circle { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 2; stroke-dasharray: 214; stroke-dashoffset: 214; }
+  .check path { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; }
+  .success.on .check circle { animation: draw .6s ease .15s forwards; }
+  .success.on .check path { animation: draw .35s ease .65s forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .ticket h3 { margin: 0 0 8px; color: var(--ink); font-size: 24px; font-weight: 600; }
+  .ticket .sub { margin: 0 0 20px; color: var(--ink-4); font-size: 15px; line-height: 1.6; }
+  .ticket .meta { display: flex; justify-content: space-between; margin: 0 0 22px; padding: 12px 16px; border-radius: 8px; background: var(--surface-sunk); font-size: 14px; color: var(--ink); }
+  .ticket .meta b { font-weight: 600; }
+
+  /* Pinned to the viewport's own corner and size (100vw/100vh): in RTL the scrollbar sits on the left, and inset:0 would shift the layer off the icons */
+  canvas#fx { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 70; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  @media (max-width: 640px) { .nav .links, .brand span { display: none; } .nav { padding: 0 14px; } }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="brand"><b>TRIFOLIUM</b><span>בית מרקחת לצמחי מרפא</span></div>
+  <div class="links"><span>רקיחת פורמולות</span><span>מוצרי מדף</span><span>ההזמנות שלי</span></div>
+  <div class="spacer"></div>
+  <button class="icon-btn" id="cartIcon" aria-label="סל הקניות">
+    <svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.5 12h11l2-8H6"/></svg>
+    <span class="badge" id="cartCount">2</span><span class="tip">סל הקניות</span>
+  </button>
+  <button class="icon-btn" id="pendingIcon" aria-label="הזמנות בהמתנה">
+    <svg viewBox="0 0 24 24"><path d="M13.2 2.8H6.4a1.8 1.8 0 0 0-1.8 1.8v14.8a1.8 1.8 0 0 0 1.8 1.8h5.8"/><path d="M13.2 2.8v4.2h4.2"/><path d="M17.4 7v3.3"/><path d="M7.6 12.5h4M7.6 16h2.8"/><circle cx="18.7" cy="17.1" r="4"/><path d="M18.7 15.1v2l1.4 1"/></svg>
+    <span class="badge" id="pendingCount">1</span><span class="tip">הזמנות בהמתנה</span>
+  </button>
+</nav>
+
+<div class="dim" id="dim"></div>
+<div class="callout" id="callout"><b>ההזמנה ממתינה כאן</b>אפשר לחזור אליה בכל רגע מ"הזמנות בהמתנה"</div>
+
+<main>
+  <h1>דוגמת אנימציות לאתר</h1>
+  <p class="lead">שלושה רגעים באתר הרוקחי. לחצו על הכפתורים כדי לראות כל אחד מהם.</p>
+
+  <div class="demos">
+    <section class="demo">
+      <div class="num">1</div>
+      <h2>העברה להזמנות בהמתנה</h2>
+      <p>הכרטיס עף לאייקון "הזמנות בהמתנה", המסך מתעמעם, והאייקון גדל ופועם לאט למשך כמה שניות, עם הסבר קצר. לחיצה בכל מקום מסיימת.</p>
+      <div class="card"><div class="thumb">🌿</div><div><div class="t">פורמולה לשינה רגועה</div><div class="s">טינקטורה · 100 מ״ל · מטופלת: נועה כ.</div></div></div>
+      <button class="btn ghost" id="toPending">העבר להזמנות בהמתנה</button>
+    </section>
+
+    <section class="demo">
+      <div class="num">2</div>
+      <h2>הוספה לסל הקניות</h2>
+      <p>המוצר עף בקשת לסל, הסל קופץ, וקונפטי יוצא ממרכזו ונופל סביבו. המונה גדל, והודעה קצרה עולה מלמטה.</p>
+      <div class="card"><div class="thumb">🧴</div><div><div class="t">שמן אתרי לבנדר</div><div class="s">מוצר מדף · 10 מ״ל · ₪48</div></div></div>
+      <button class="btn" id="toCart">הוסף לסל</button>
+    </section>
+
+    <section class="demo">
+      <div class="num">3</div>
+      <h2>תשלום מוצלח</h2>
+      <p>חלון אישור נקי עם סימן ✓ שמצטייר, וגשם קונפטי עדין בצבעי המותג. X, Esc או לחיצה מחוץ לחלון סוגרים אותו והקונפטי נעצר.</p>
+      <div class="card"><div class="thumb">💳</div><div><div class="t">הזמנה TF-1042</div><div class="s">2 פריטים · ₪312</div></div></div>
+      <button class="btn" id="pay">לתשלום (הדגמה)</button>
+    </section>
+  </div>
+
+  <p class="note">הדגמה בלבד, בלי חיבור למערכת. הצבעים, הגופן והאייקונים לקוחים מהאתר. משתמשים שביקשו להפחית אנימציות במכשיר שלהם יראו את השינוי בלי תנועה.</p>
+</main>
+
+<div class="toast" id="toast">✓ שמן אתרי לבנדר נוסף לסל</div>
+
+<div class="success" id="success" role="dialog" aria-modal="true" aria-labelledby="paidTitle">
+  <div class="ticket">
+    <button class="x" id="closeX" aria-label="סגירה">×</button>
+    <svg class="check" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34"/><path d="M23 37l9 9 17-19"/></svg>
+    <h3 id="paidTitle">תודה, התשלום התקבל</h3>
+    <p class="sub">ההזמנה עוברת עכשיו להכנה במעבדה.<br>אישור תשלום נשלח אליך במייל.</p>
+    <div class="meta"><span>הזמנה <b>TF-1042</b></span><span>שולם <b>₪312</b></span></div>
+    <button class="btn" id="closeSuccess">לצפייה בהזמנה</button>
+  </div>
+</div>
+
+<canvas id="fx"></canvas>
+
+<script>
+// ── A small confetti engine: no libraries ──
+const canvas = document.getElementById('fx');
+const ctx = canvas.getContext('2d');
+let parts = [];
+let running = false;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function size() { canvas.width = innerWidth * devicePixelRatio; canvas.height = innerHeight * devicePixelRatio; ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); }
+size(); addEventListener('resize', size);
+
+const BRAND = ['#275e5c', '#5aafa8', '#aaa1cf', '#afe0d9', '#e8b64c', '#f08fb0'];
+
+function burst({ x, y, count = 60, spread = Math.PI * 2, angle = -Math.PI / 2, speed = 8, colors = BRAND, emojis = null, emojiShare = .35, gravity = .25, life = 90, size = 7, wobble = .6 }) {
+  if (reduced) return;
+  for (let i = 0; i < count; i++) {
+    const a = angle + (Math.random() - .5) * spread;
+    const v = speed * (.35 + Math.random() * .85);
+    const emoji = emojis && Math.random() < emojiShare ? emojis[Math.floor(Math.random() * emojis.length)] : null;
+    parts.push({
+      x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: gravity,
+      r: Math.random() * Math.PI, vr: (Math.random() - .5) * .3,
+      w: size * (.6 + Math.random() * .8), h: size * (.35 + Math.random() * .5),
+      c: colors[Math.floor(Math.random() * colors.length)], shape: Math.random() < .3 ? 'circle' : 'rect',
+      emoji, t: 0, life: life * (.7 + Math.random() * .6), wob: Math.random() * 10, wobble,
+    });
+  }
+  if (!running) { running = true; requestAnimationFrame(tick); }
+}
+
+function rain({ seconds = 3, emojis }) {
+  if (reduced) return;
+  const end = performance.now() + seconds * 1000;
+  (function drop() {
+    for (let i = 0; i < 6; i++) {
+      burst({ x: Math.random() * innerWidth, y: -20, count: 1, spread: .6, angle: Math.PI / 2, speed: 2 + Math.random() * 2, gravity: .06, life: 260, emojis, size: 9 });
+    }
+    if (performance.now() < end) setTimeout(drop, 60);
+  })();
+}
+
+function tick() {
+  ctx.clearRect(0, 0, innerWidth, innerHeight);
+  parts = parts.filter(p => p.t < p.life && p.y < innerHeight + 40);
+  for (const p of parts) {
+    p.t++; p.vy += p.g; p.vx *= .985; p.vy *= .985; p.x += p.vx + Math.sin((p.t + p.wob) / 8) * p.wobble; p.y += p.vy; p.r += p.vr;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (p.life - p.t) / 25);
+    ctx.translate(p.x, p.y); ctx.rotate(p.r);
+    if (p.emoji) { ctx.font = (p.w * 2.6) + 'px serif'; ctx.textAlign = 'center'; ctx.fillText(p.emoji, 0, 0); }
+    else if (p.shape === 'circle') { ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(0, 0, p.h, 0, Math.PI * 2); ctx.fill(); }
+    else { ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.t / 6))); }
+    ctx.restore();
+  }
+  if (parts.length) requestAnimationFrame(tick); else { running = false; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+}
+
+// ── A copy of the card flies to an icon, on an arc ──
+function fly(fromEl, toEl, label, done) {
+  const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'flyer'; el.textContent = label;
+  const w = 64, h = 64;
+  Object.assign(el.style, { width: w + 'px', height: h + 'px', left: (a.left + a.width / 2 - w / 2) + 'px', top: (a.top + a.height / 2 - h / 2) + 'px', fontSize: '28px' });
+  document.body.appendChild(el);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  el.animate([
+    { transform: 'translate(0,0) scale(1) rotate(0)', opacity: 1 },
+    { transform: `translate(${dx * .5}px, ${dy * .5 - 120}px) scale(.8) rotate(-15deg)`, opacity: 1, offset: .5 },
+    { transform: `translate(${dx}px, ${dy}px) scale(.2) rotate(10deg)`, opacity: .4 },
+  ], { duration: reduced ? 1 : 850, easing: 'cubic-bezier(.45,.05,.4,1)' }).onfinish = () => { el.remove(); done(); };
+}
+
+function bumpCount(id) {
+  const badge = document.getElementById(id);
+  badge.textContent = +badge.textContent + 1;
+  badge.classList.remove('pop'); void badge.offsetWidth; badge.classList.add('pop');
+}
+
+// 1. Pending orders
+let spotTimer;
+function endSpot() {
+  clearTimeout(spotTimer);
+  document.getElementById('dim').classList.remove('on');
+  document.getElementById('callout').classList.remove('on');
+  document.getElementById('pendingIcon').classList.remove('spot');
+  document.querySelector('.nav').classList.remove('spotting');
+}
+// A click anywhere ends it (on the dimmed page, the navbar or the icon itself)
+document.addEventListener('pointerdown', e => {
+  if (document.getElementById('dim').classList.contains('on') && !e.target.closest('#toPending')) endSpot();
+});
+document.getElementById('toPending').addEventListener('click', e => {
+  const icon = document.getElementById('pendingIcon');
+  const thumb = e.target.closest('.demo').querySelector('.thumb');
+  fly(thumb, icon, '🌿', () => {
+    clearTimeout(spotTimer);
+    bumpCount('pendingCount');
+    const dim = document.getElementById('dim'), callout = document.getElementById('callout');
+    icon.classList.remove('spot'); void icon.offsetWidth; icon.classList.add('spot');
+    dim.classList.add('on'); document.querySelector('.nav').classList.add('spotting');
+    const r = icon.getBoundingClientRect();
+    callout.style.top = (r.bottom + 28) + 'px';
+    callout.style.left = Math.max(12, r.right - 250) + 'px';
+    callout.classList.add('on');
+    spotTimer = setTimeout(endSpot, 4600);
+  });
+});
+
+// 2. Cart
+let toastTimer;
+document.getElementById('toCart').addEventListener('click', e => {
+  const icon = document.getElementById('cartIcon');
+  const thumb = e.target.closest('.demo').querySelector('.thumb');
+  fly(thumb, icon, '🧴', () => {
+    // The centre is read before the bump, so the burst starts from the cart itself
+    const r = icon.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    bumpCount('cartCount');
+    icon.classList.remove('bump'); void icon.offsetWidth; icon.classList.add('bump');
+    burst({ x: cx, y: cy, count: 70, spread: Math.PI * 2, angle: -Math.PI / 2, speed: 6.5, gravity: .12, life: 150, size: 6, wobble: 0 });
+    const toast = document.getElementById('toast');
+    toast.classList.add('on'); clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('on'), 2200);
+  });
+});
+
+// 3. Payment success
+let payTimers = [];
+function closeSuccess() {
+  document.getElementById('success').classList.remove('on');
+  payTimers.forEach(clearTimeout); payTimers = [];
+  parts = []; // the confetti stops at once
+}
+document.getElementById('pay').addEventListener('click', () => {
+  const success = document.getElementById('success');
+  success.classList.remove('on'); void success.offsetWidth; success.classList.add('on');
+  // One light shower of brand confetti from the top, once the check is drawn
+  payTimers.push(setTimeout(() => {
+    for (let i = 0; i < 70; i++) {
+      burst({ x: Math.random() * innerWidth, y: -10 - Math.random() * 120, count: 1, spread: .5, angle: Math.PI / 2, speed: 1.5 + Math.random() * 2, gravity: .05, life: 320, size: 7, colors: ['#275e5c', '#5aafa8', '#afe0d9', '#aaa1cf', '#e8b64c'] });
+    }
+  }, 700));
+});
+document.getElementById('closeSuccess').addEventListener('click', closeSuccess);
+document.getElementById('closeX').addEventListener('click', closeSuccess);
+document.getElementById('success').addEventListener('click', e => { if (e.target.id === 'success') closeSuccess(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSuccess(); endSpot(); } });
+</script>
+</body>
+</html>
